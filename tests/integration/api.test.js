@@ -43,6 +43,17 @@ test('GET возвращает созданные записи из PostgreSQL',
   expect(response.body).toHaveLength(2);
 });
 
+test('POST сохраняет экспресс-заказ со сроком 1 час', async () => {
+  const response = await request(app).post('/api/photo-orders').send({
+    client: 'Анна', item: 'Фото 10x15', prints: 3, urgency: 'express',
+  });
+  expect(response.status).toBe(201);
+  expect(response.body.ready_hours).toBe(1);
+
+  const saved = await request(app).get(`/api/photo-orders/${response.body.id}`);
+  expect(saved.body).toMatchObject({ urgency: 'express', ready_hours: 1 });
+});
+
 test('POST с ошибками в данных возвращает 400', async () => {
   const response = await request(app).post('/api/photo-orders').send({});
   expect(response.status).toBe(400);

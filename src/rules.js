@@ -1,6 +1,7 @@
 const LEVELS = Object.freeze({
   standard: 24,
   urgent: 2,
+  express: 1,
 });
 
 function calcReadyHours(urgency) {
