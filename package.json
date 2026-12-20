@@ -1,6 +1,6 @@
 {
   "name": "photo-devops",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "КадрМастер — фотосалон: Node.js API with a complete DevOps delivery cycle",
   "main": "src/server.js",
