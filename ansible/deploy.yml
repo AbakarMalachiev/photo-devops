@@ -6,6 +6,7 @@
   vars:
     app_dir: /opt/photo
     manage_system_directory: true
+    monitoring_mount_dir: "{{ app_dir }}/monitoring"
     pull_app_image: true
     app_port: 3000
     prometheus_port: 9090
@@ -74,6 +75,14 @@
         mode: '0644'
         directory_mode: '0755'
       become: "{{ manage_system_directory | bool }}"
+
+    - name: Скопировать конфигурацию в каталог, доступный Docker Desktop
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../monitoring/"
+        dest: "{{ monitoring_mount_dir }}/"
+        mode: '0644'
+        directory_mode: '0755'
+      when: monitoring_mount_dir != app_dir ~ '/monitoring'
 
     - name: Создать .env из шаблона и секретов Vault
       ansible.builtin.template:
