@@ -43,8 +43,8 @@ services:
       - --storage.tsdb.path=/prometheus
       - --web.enable-lifecycle
     volumes:
-      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
-      - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - ${MONITORING_MOUNT_DIR:-./monitoring}/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ${MONITORING_MOUNT_DIR:-./monitoring}/alerts.yml:/etc/prometheus/alerts.yml:ro
       - prom_data:/prometheus
     ports:
       - "127.0.0.1:${PROM_PORT:-9090}:9090"
@@ -67,8 +67,8 @@ services:
     ports:
       - "127.0.0.1:${GRAFANA_PORT:-3001}:3000"
     volumes:
-      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
-      - ./monitoring/grafana/dashboards:/etc/grafana/dashboards:ro
+      - ${MONITORING_MOUNT_DIR:-./monitoring}/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ${MONITORING_MOUNT_DIR:-./monitoring}/grafana/dashboards:/etc/grafana/dashboards:ro
       - grafana_data:/var/lib/grafana
     depends_on:
       prometheus:

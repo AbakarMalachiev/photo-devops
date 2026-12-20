@@ -71,7 +71,7 @@ DB_HOST=localhost DB_PORT=55432 DB_NAME=testdb DB_USER=testuser DB_PASSWORD=test
 
 ## Мониторинг
 
-Prometheus собирает метрики приложения, node-exporter и самого Prometheus каждые 15 секунд. Основные метрики: `http_requests_total`, `http_request_duration_seconds` и `photo_orders_created_total{urgency=...}`. Алерт `AppDown` срабатывает после минуты недоступности приложения. Источник данных и дашборд Grafana подключаются через provisioning из `monitoring/`.
+Prometheus собирает метрики приложения, node-exporter и самого Prometheus каждые 15 секунд. Основные метрики: `http_requests_total`, `http_request_duration_seconds` и `photo_orders_created_total{urgency=...}`. Алерт `AppDown` переходит в `firing` после минуты с первого обнаружения сбоя правилом Prometheus, не с момента запуска команды остановки. Источник данных и дашборд Grafana подключаются через provisioning из `monitoring/`.
 
 ## Git-flow и CI/CD
 
@@ -96,7 +96,16 @@ ansible-playbook deploy.yml --ask-vault-pass --ask-become-pass
 
 Плейбук разворачивает стек из GHCR в `/opt/photo`, копирует конфигурацию мониторинга и создаёт `.env` с режимом `0600`. Для уже принадлежащего текущему пользователю каталога `/opt/photo` передай `-e manage_system_directory=false`. Если локальный Compose работает одновременно, можно выделить Ansible отдельные порты командой `-e 'app_port=13000 prometheus_port=19090 grafana_port=13001'`. При неизменных образе и конфигурации повторный прогон даёт `changed=0`.
 
-На macOS нужен запущенный Docker Desktop и доступ контейнеров к каталогу `/opt/photo`. Node Exporter на Docker Desktop собирает метрики контейнерного Linux-окружения.
+На macOS нужен запущенный Docker Desktop. Если контейнеры не видят файлы мониторинга в `/opt/photo`, задайте каталог мониторинга в домашней папке через `monitoring_mount_dir`. Например, из папки `ansible`, когда `/opt/photo` уже принадлежит текущему пользователю:
+
+```bash
+ansible-playbook deploy.yml --ask-vault-pass \
+  -e "manage_system_directory=false" \
+  -e "monitoring_mount_dir=$(cd ../monitoring && pwd)" \
+  -e "app_port=13000 prometheus_port=19090 grafana_port=13001"
+```
+
+Повторите команду с теми же параметрами и проверьте `changed=0`. Для этого стенда запустите `APP_URL=http://127.0.0.1:13000 PROM_URL=http://127.0.0.1:19090 GRAFANA_URL=http://127.0.0.1:13001 ../scripts/check.sh`. Node Exporter на Docker Desktop собирает метрики контейнерного Linux-окружения.
 
 
 ## Структура репозитория
