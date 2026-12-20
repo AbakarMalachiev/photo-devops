@@ -1,3 +1,4 @@
+name: kadrmaster
 services:
   app:
     build: .

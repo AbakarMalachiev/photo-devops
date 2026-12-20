@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -uo pipefail
-APP="${APP_URL:-http://localhost:3000}"
-PROM="${PROM_URL:-http://localhost:9090}"
-GRAFANA="${GRAFANA_URL:-http://localhost:3001}"
+APP="${APP_URL:-http://127.0.0.1:3000}"
+PROM="${PROM_URL:-http://127.0.0.1:9090}"
+GRAFANA="${GRAFANA_URL:-http://127.0.0.1:3001}"
 OK=0
 FAIL=0
 
@@ -10,8 +10,8 @@ ok() { printf '[OK] %s\n' "$1"; OK=$((OK + 1)); }
 fail() { printf '[FAIL] %s\n' "$1"; FAIL=$((FAIL + 1)); }
 
 if curl -fsS "$APP/" >/dev/null; then ok 'приложение отвечает'; else fail 'приложение не отвечает'; fi
-if curl -fsS "$APP/health" | grep -q '"db":"up"'; then ok 'база подключена'; else fail 'база недоступна'; fi
-if curl -fsS "$APP/metrics" | grep -q 'http_requests_total'; then ok 'метрики отдаются'; else fail 'метрик нет'; fi
+if curl -fsS "$APP/health" | grep '"db":"up"' >/dev/null; then ok 'база подключена'; else fail 'база недоступна'; fi
+if curl -fsS "$APP/metrics" | grep 'http_requests_total' >/dev/null; then ok 'метрики отдаются'; else fail 'метрик нет'; fi
 if curl -fsS "$APP/api/photo-orders" >/dev/null; then ok 'API /api/photo-orders работает'; else fail 'API /api/photo-orders не работает'; fi
 
 TARGETS="$(curl -fsS "$PROM/api/v1/targets" 2>/dev/null || true)"
