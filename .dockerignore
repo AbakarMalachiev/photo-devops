@@ -1,0 +1,13 @@
+node_modules
+.env
+.env.*
+!.env.example
+.git
+coverage
+*.log
+.DS_Store
+ansible
+monitoring
+portfolio
+tests
+docs

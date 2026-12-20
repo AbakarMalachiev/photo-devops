@@ -1,0 +1,110 @@
+- name: Развернуть «КадрМастер» из GHCR
+  hosts: local
+  gather_facts: true
+  vars_files:
+    - secrets.yml
+  vars:
+    app_dir: /opt/photo
+    manage_system_directory: true
+    pull_app_image: true
+    app_port: 3000
+    prometheus_port: 9090
+    grafana_port: 3001
+    app_image: "ghcr.io/{{ ghcr_user | lower }}/photo-devops:latest"
+  tasks:
+    - name: Проверить, установлен ли Docker
+      ansible.builtin.command: docker --version
+      register: docker_check
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: Установить Docker, если его нет (только Ubuntu/Debian)
+      ansible.builtin.apt:
+        name:
+          - docker.io
+          - docker-compose-v2
+        state: present
+        update_cache: true
+      become: true
+      when:
+        - docker_check.rc != 0
+        - ansible_facts.os_family == 'Debian'
+
+    - name: Проверить недостающие зависимости на других ОС
+      ansible.builtin.assert:
+        that: docker_check.rc == 0 or ansible_facts.os_family == 'Debian'
+        fail_msg: Для этого хоста установите и запустите Docker Desktop.
+
+    - name: Запустить Docker на Linux
+      ansible.builtin.service:
+        name: docker
+        state: started
+        enabled: true
+      become: true
+      when: ansible_facts.os_family == 'Debian'
+
+    - name: Создать каталоги стенда
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: "{{ ansible_facts.user_id }}"
+        group: "{{ ansible_facts.user_gid }}"
+        mode: '0755'
+      become: "{{ manage_system_directory | bool }}"
+      loop:
+        - "{{ app_dir }}"
+        - "{{ app_dir }}/monitoring"
+
+    - name: Скопировать compose-файл
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../deploy/compose.yaml"
+        dest: "{{ app_dir }}/compose.yaml"
+        owner: "{{ ansible_facts.user_id }}"
+        group: "{{ ansible_facts.user_gid }}"
+        mode: '0644'
+      become: "{{ manage_system_directory | bool }}"
+
+    - name: Скопировать конфигурацию мониторинга
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../monitoring/"
+        dest: "{{ app_dir }}/monitoring/"
+        owner: "{{ ansible_facts.user_id }}"
+        group: "{{ ansible_facts.user_gid }}"
+        mode: '0644'
+        directory_mode: '0755'
+      become: "{{ manage_system_directory | bool }}"
+
+    - name: Создать .env из шаблона и секретов Vault
+      ansible.builtin.template:
+        src: templates/env.j2
+        dest: "{{ app_dir }}/.env"
+        owner: "{{ ansible_facts.user_id }}"
+        group: "{{ ansible_facts.user_gid }}"
+        mode: '0600'
+      become: "{{ manage_system_directory | bool }}"
+      no_log: true
+
+    - name: Получить образ приложения из GHCR
+      ansible.builtin.command: "docker pull {{ app_image }}"
+      register: pull_image
+      changed_when: "'Downloaded newer image' in pull_image.stdout"
+      when: pull_app_image | bool
+
+    - name: Запустить стек
+      ansible.builtin.command: docker compose --progress plain up -d --wait --wait-timeout 120
+      args:
+        chdir: "{{ app_dir }}"
+      register: compose_up
+      changed_when: >-
+        (compose_up.stdout ~ '\n' ~ compose_up.stderr)
+        is search('(?m)^\s*(Container|Network|Volume) .+ (Created|Started|Recreated)\s*$')
+
+    - name: Дождаться ответа приложения
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ app_port }}/health"
+        status_code: 200
+      register: health
+      until: health.status == 200
+      retries: 20
+      delay: 3

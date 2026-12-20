@@ -1,0 +1,14 @@
+{
+  "uid": "photo",
+  "title": "КадрМастер — сервис фотозаказов",
+  "tags": ["devops", "photo"],
+  "schemaVersion": 39,
+  "refresh": "10s",
+  "time": { "from": "now-30m", "to": "now" },
+  "panels": [
+    { "id": 1, "type": "timeseries", "title": "Запросов в секунду", "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 }, "datasource": { "type": "prometheus", "uid": "prometheus" }, "targets": [{ "refId": "A", "expr": "sum(rate(http_requests_total[5m])) by (method, route)", "legendFormat": "{{method}} {{route}}" }] },
+    { "id": 2, "type": "timeseries", "title": "95-й перцентиль ответа, с", "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 }, "datasource": { "type": "prometheus", "uid": "prometheus" }, "targets": [{ "refId": "A", "expr": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[5m])))" }] },
+    { "id": 3, "type": "timeseries", "title": "Память процесса, байт", "gridPos": { "x": 0, "y": 8, "w": 12, "h": 8 }, "datasource": { "type": "prometheus", "uid": "prometheus" }, "targets": [{ "refId": "A", "expr": "sum by (job) (process_resident_memory_bytes)" }] },
+    { "id": 4, "type": "stat", "title": "Создано фотозаказов", "gridPos": { "x": 12, "y": 8, "w": 12, "h": 8 }, "datasource": { "type": "prometheus", "uid": "prometheus" }, "targets": [{ "refId": "A", "expr": "sum(photo_orders_created_total) or vector(0)" }] }
+  ]
+}

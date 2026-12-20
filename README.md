@@ -10,21 +10,22 @@
 ## Репозиторий и доказательства
 
 - GitHub: [AbakarMalachiev/photo-devops](https://github.com/AbakarMalachiev/photo-devops)
-- GHCR: [пакет photo-devops](https://github.com/AbakarMalachiev?tab=packages)
-- Docker Hub: `https://hub.docker.com/r/<DOCKERHUB_USER>/photo-api`
-- Pull Requests и запуски Actions: ссылки будут добавлены после публикации этапов.
-- Git-тег релиза: `v1.0.0`.
+- GHCR: [пакет photo-devops](https://github.com/AbakarMalachiev/photo-devops/pkgs/container/photo-devops). Образ `ghcr.io/abakarmalachiev/photo-devops:latest`.
+- Docker Hub: [aba05/photo-api](https://hub.docker.com/r/aba05/photo-api/tags), теги `1.0` и `latest`.
+- [PR конвейера](https://github.com/AbakarMalachiev/photo-devops/pull/9) и [его проверки](https://github.com/AbakarMalachiev/photo-devops/actions/runs/50667440618).
+- [PR экспресс-заказов](https://github.com/AbakarMalachiev/photo-devops/pull/10) · [красный Actions](https://github.com/AbakarMalachiev/photo-devops/actions/runs/50667648268) · [зелёный Actions](https://github.com/AbakarMalachiev/photo-devops/actions/runs/50667889649).
+- [Тег v1.0.0](https://github.com/AbakarMalachiev/photo-devops/releases/tag/v1.0.0).
 
 ## Быстрый запуск
 
-Нужны Node.js 20, npm и Docker Compose.
+Для стека нужны Docker и Docker Compose. Для локальных тестов нужны Node.js 20 и npm.
 
 ```bash
 cp .env.example .env
 # задайте уникальные DB_PASSWORD и GRAFANA_PASSWORD
 chmod 600 .env
-npm ci
-docker compose up -d --build
+docker compose up -d --build --wait
+# После первого сбора метрик Prometheus (интервал 15 секунд)
 ./scripts/check.sh
 ```
 
@@ -32,9 +33,9 @@ docker compose up -d --build
 
 | Сервис | Адрес |
 | --- | --- |
-| API | http://localhost:3000 |
-| Prometheus | http://localhost:9090 |
-| Grafana | http://localhost:3001, логин `admin`, пароль из `.env` |
+| API | http://127.0.0.1:3000 |
+| Prometheus | http://127.0.0.1:9090 |
+| Grafana | http://127.0.0.1:3001, логин `admin`, пароль из `.env` |
 | PostgreSQL | порт 5432 внутри Compose-сети |
 
 Compose запускает пять контейнеров: приложение, PostgreSQL, Prometheus, node-exporter и Grafana. Таблица `photo_orders` создаётся приложением при старте. Данные PostgreSQL сохраняются в named volume `postgres_data`.
@@ -54,6 +55,7 @@ Compose запускает пять контейнеров: приложение
 ## Тесты и линтер
 
 ```bash
+npm ci
 npm run lint
 npm test
 ```
@@ -81,14 +83,21 @@ Prometheus собирает метрики приложения, node-exporter �
 
 ## Ansible-развёртывание
 
-Секреты хранятся в зашифрованном Ansible Vault `ansible/secrets.yml`; локальный файл `ansible/.vault_pass` и `.env` не добавляются в Git.
+Секреты хранятся в локальном зашифрованном Ansible Vault `ansible/secrets.yml`. Файлы `.env`, `secrets.yml` и `.vault_pass` исключены из Git.
+
+При новом клонировании создай Vault следующими командами. В редакторе задай `ghcr_user: abakarmalachiev`, `db_password` и `grafana_password` с разными случайными значениями.
 
 ```bash
 cd ansible
-ansible-playbook -i inventory.ini deploy.yml --ask-vault-pass
+ansible-vault create secrets.yml
+ansible-playbook deploy.yml --ask-vault-pass --ask-become-pass
+ansible-playbook deploy.yml --ask-vault-pass --ask-become-pass
 ```
 
-Плейбук копирует compose и конфигурацию мониторинга в `/opt/photo`, рендерит `.env` с режимом `0600`, получает образ из GHCR и запускает стек. Для macOS проверьте, что Docker Desktop разрешает bind-mount каталога `/opt`.
+Плейбук разворачивает стек из GHCR в `/opt/photo`, копирует конфигурацию мониторинга и создаёт `.env` с режимом `0600`. Для уже принадлежащего текущему пользователю каталога `/opt/photo` передай `-e manage_system_directory=false`. Если локальный Compose работает одновременно, можно выделить Ansible отдельные порты командой `-e 'app_port=13000 prometheus_port=19090 grafana_port=13001'`. При неизменных образе и конфигурации повторный прогон даёт `changed=0`.
+
+На macOS нужен запущенный Docker Desktop и доступ контейнеров к каталогу `/opt/photo`. Node Exporter на Docker Desktop собирает метрики контейнерного Linux-окружения.
+
 
 ## Структура репозитория
 
@@ -102,6 +111,6 @@ ansible-playbook -i inventory.ini deploy.yml --ask-vault-pass
 
 ## Портфолио
 
-- Паспорт проекта: `portfolio/Pasport_proekta_Malachiev.pdf`
-- Презентация: `portfolio/Prezentatsiya_Malachiev.pdf`
-- Отчёт со скриншотами: `portfolio/Otchet_Malachiev.pdf`
+- Паспорт проекта: [DOCX](portfolio/Паспорт_проекта_Малачиев_Абакар.docx) · [PDF](portfolio/Паспорт_проекта_Малачиев_Абакар.pdf)
+- Презентация: [PPTX](portfolio/Презентация_Малачиев_Абакар.pptx) · [PDF](portfolio/Презентация_Малачиев_Абакар.pdf)
+- Отчёт со скриншотами: [PDF](portfolio/Отчёт_этапы_0–13.pdf)
