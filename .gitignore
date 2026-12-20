@@ -6,3 +6,4 @@ coverage/
 *.log
 .DS_Store
 ansible/.vault_pass
+ansible/secrets.yml

@@ -1,3 +1,7 @@
+if (!/^(testdb|.+_test)$/.test(process.env.DB_NAME || '')) {
+  throw new Error('Для интеграционных тестов задайте DB_NAME=testdb или имя с суффиксом _test');
+}
+
 const request = require('supertest');
 const app = require('../../src/app');
 const { pool, init } = require('../../src/db');
